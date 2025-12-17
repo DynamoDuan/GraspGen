@@ -13,7 +13,7 @@ import time
 from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
-import pyrender
+# import pyrender
 import torch
 import trimesh
 import trimesh.transformations as tra
@@ -192,120 +192,120 @@ def sample_camera_pose(
     return camera_poses_opengl, camera_poses_opencv
 
 
-class Renderer:
-    def __init__(self):
-        self._scene = pyrender.Scene()
-        self._node_dict = {}
-        self._camera_intr = None
-        self._camera_node = None
-        self._light_node = None
-        self._renderer = None
+# class Renderer:
+#     def __init__(self):
+#         self._scene = pyrender.Scene()
+#         self._node_dict = {}
+#         self._camera_intr = None
+#         self._camera_node = None
+#         self._light_node = None
+#         self._renderer = None
 
-    def create_camera(self, intrinsics, image_size, znear=0.04, zfar=100.0):
-        fx = intrinsics["fx"]
-        fy = intrinsics["fy"]
-        cx = intrinsics["cx"]
-        cy = intrinsics["cy"]
-        cam = pyrender.IntrinsicsCamera(fx, fy, cx, cy, znear, zfar)
-        self._camera_intr = intrinsics
-        self._camera_node = pyrender.Node(camera=cam, matrix=np.eye(4))
-        self._scene.add_node(self._camera_node)
-        light = pyrender.PointLight(color=[1.0, 1.0, 1.0], intensity=4.0)
-        self._light_node = pyrender.Node(light=light, matrix=np.eye(4))
-        self._scene.add_node(self._light_node)
-        self._renderer = pyrender.OffscreenRenderer(
-            viewport_width=image_size[0],
-            viewport_height=image_size[1],
-            # point_size=5.0,
-        )
+#     def create_camera(self, intrinsics, image_size, znear=0.04, zfar=100.0):
+#         fx = intrinsics["fx"]
+#         fy = intrinsics["fy"]
+#         cx = intrinsics["cx"]
+#         cy = intrinsics["cy"]
+#         cam = pyrender.IntrinsicsCamera(fx, fy, cx, cy, znear, zfar)
+#         self._camera_intr = intrinsics
+#         self._camera_node = pyrender.Node(camera=cam, matrix=np.eye(4))
+#         self._scene.add_node(self._camera_node)
+#         light = pyrender.PointLight(color=[1.0, 1.0, 1.0], intensity=4.0)
+#         self._light_node = pyrender.Node(light=light, matrix=np.eye(4))
+#         self._scene.add_node(self._light_node)
+#         self._renderer = pyrender.OffscreenRenderer(
+#             viewport_width=image_size[0],
+#             viewport_height=image_size[1],
+#             # point_size=5.0,
+#         )
 
-    def set_camera_pose(self, cam_pose):
-        if self._camera_node is None:
-            raise ValueError("call create camera first!")
-        self._scene.set_pose(self._camera_node, cam_pose)
-        self._scene.set_pose(self._light_node, cam_pose)
+#     def set_camera_pose(self, cam_pose):
+#         if self._camera_node is None:
+#             raise ValueError("call create camera first!")
+#         self._scene.set_pose(self._camera_node, cam_pose)
+#         self._scene.set_pose(self._light_node, cam_pose)
 
-    def get_camera_pose(self):
-        if self._camera_node is None:
-            raise ValueError("call create camera first!")
-        return self._camera_node.matrix
+#     def get_camera_pose(self):
+#         if self._camera_node is None:
+#             raise ValueError("call create camera first!")
+#         return self._camera_node.matrix
 
-    def render_rgbd(self, depth_only=True):
-        if depth_only:
-            depth = self._renderer.render(self._scene, pyrender.RenderFlags.DEPTH_ONLY)
-            color = None
-        else:
-            color, depth = self._renderer.render(self._scene)
-        return color, depth
+#     def render_rgbd(self, depth_only=True):
+#         if depth_only:
+#             depth = self._renderer.render(self._scene, pyrender.RenderFlags.DEPTH_ONLY)
+#             color = None
+#         else:
+#             color, depth = self._renderer.render(self._scene)
+#         return color, depth
 
-    def render_segmentation(self, full_depth=None):
-        if full_depth is None:
-            _, full_depth = self.render_rgbd(depth_only=True)
+#     def render_segmentation(self, full_depth=None):
+#         if full_depth is None:
+#             _, full_depth = self.render_rgbd(depth_only=True)
 
-        self.hide_objects()
-        output = np.zeros(full_depth.shape, dtype=np.uint8)
-        for i, obj_name in enumerate(self._node_dict):
-            self._node_dict[obj_name].mesh.is_visible = True
-            _, depth = self.render_rgbd(depth_only=True)
-            mask = np.logical_and(
-                (np.abs(depth.data - full_depth) < 1e-6),
-                np.abs(full_depth) > 0,
-            )
-            if np.any(output[mask] != 0):
-                raise ValueError("wrong label")
-            output[mask] = i + 1
-            self._node_dict[obj_name].mesh.is_visible = False
-        self.show_objects()
+#         self.hide_objects()
+#         output = np.zeros(full_depth.shape, dtype=np.uint8)
+#         for i, obj_name in enumerate(self._node_dict):
+#             self._node_dict[obj_name].mesh.is_visible = True
+#             _, depth = self.render_rgbd(depth_only=True)
+#             mask = np.logical_and(
+#                 (np.abs(depth.data - full_depth) < 1e-6),
+#                 np.abs(full_depth) > 0,
+#             )
+#             if np.any(output[mask] != 0):
+#                 raise ValueError("wrong label")
+#             output[mask] = i + 1
+#             self._node_dict[obj_name].mesh.is_visible = False
+#         self.show_objects()
 
-        return output, ["BACKGROUND"] + list(self._node_dict.keys())
+#         return output, ["BACKGROUND"] + list(self._node_dict.keys())
 
-    def render_all(self):
-        rgb, depth = self.render_rgbd()
-        seg, labels = self.render_segmentation(depth)
+#     def render_all(self):
+#         rgb, depth = self.render_rgbd()
+#         seg, labels = self.render_segmentation(depth)
 
-        return rgb, depth, seg, labels
+#         return rgb, depth, seg, labels
 
-    def add_object(self, name, mesh, pose=None):
-        if pose is None:
-            pose = np.eye(4, dtype=np.float32)
+#     def add_object(self, name, mesh, pose=None):
+#         if pose is None:
+#             pose = np.eye(4, dtype=np.float32)
 
-        node = pyrender.Node(
-            name=name,
-            mesh=pyrender.Mesh.from_trimesh(mesh, smooth=False),
-            matrix=pose,
-        )
-        self._node_dict[name] = node
-        self._scene.add_node(node)
+#         node = pyrender.Node(
+#             name=name,
+#             mesh=pyrender.Mesh.from_trimesh(mesh, smooth=False),
+#             matrix=pose,
+#         )
+#         self._node_dict[name] = node
+#         self._scene.add_node(node)
 
-    def set_object_pose(self, name, pose):
-        self._scene.set_pose(self._node_dict[name], pose)
+#     def set_object_pose(self, name, pose):
+#         self._scene.set_pose(self._node_dict[name], pose)
 
-    def has_object(self, name):
-        return name in self._node_dict
+#     def has_object(self, name):
+#         return name in self._node_dict
 
-    def remove_object(self, name):
-        self._scene.remove_node(self._node_dict[name])
-        del self._node_dict[name]
+#     def remove_object(self, name):
+#         self._scene.remove_node(self._node_dict[name])
+#         del self._node_dict[name]
 
-    def show_objects(self, names=None):
-        for name, node in self._node_dict.items():
-            if names is None or name in names:
-                node.mesh.is_visible = True
+#     def show_objects(self, names=None):
+#         for name, node in self._node_dict.items():
+#             if names is None or name in names:
+#                 node.mesh.is_visible = True
 
-    def toggle_wireframe(self, names=None):
-        for name, node in self._node_dict.items():
-            if names is None or name in names:
-                node.mesh.primitives[0].material.wireframe ^= True
+#     def toggle_wireframe(self, names=None):
+#         for name, node in self._node_dict.items():
+#             if names is None or name in names:
+#                 node.mesh.primitives[0].material.wireframe ^= True
 
-    def hide_objects(self, names=None):
-        for name, node in self._node_dict.items():
-            if names is None or name in names:
-                node.mesh.is_visible = False
+#     def hide_objects(self, names=None):
+#         for name, node in self._node_dict.items():
+#             if names is None or name in names:
+#                 node.mesh.is_visible = False
 
-    def reset(self):
-        for name in self._node_dict:
-            self._scene.remove_node(self._node_dict[name])
-        self._node_dict = {}
+#     def reset(self):
+#         for name in self._node_dict:
+#             self._scene.remove_node(self._node_dict[name])
+#         self._node_dict = {}
 
 
 def add_gaussian_noise_to_depth(
@@ -443,31 +443,31 @@ def add_noise_to_random_object_region(
     return noisy_image
 
 
-def render_images_given_scene(
-    scene_info: Dict, camera_intrinsics: np.array, camera_poses: List, image_size: int
-) -> Tuple[np.array, np.array, np.array]:
-    # TODO: Make rendering step more efficient
-    r = Renderer()
-    r.create_camera(camera_intrinsics, image_size, znear=0.04, zfar=100)
+# def render_images_given_scene(
+#     scene_info: Dict, camera_intrinsics: np.array, camera_poses: List, image_size: int
+# ) -> Tuple[np.array, np.array, np.array]:
+#     # TODO: Make rendering step more efficient
+#     r = Renderer()
+#     r.create_camera(camera_intrinsics, image_size, znear=0.04, zfar=100)
 
-    for s in scene_info:
-        r.add_object(s["name"], s["mesh"], s["pose"])
+#     for s in scene_info:
+#         r.add_object(s["name"], s["mesh"], s["pose"])
 
-    colors = []
-    depths = []
-    segs = []
-    labels = []
-    for cam_pose in camera_poses:
-        r.set_camera_pose(cam_pose)
-        color, depth, seg, labels = r.render_all()
-        depth = add_depth_noise(depth)
-        colors.append(color)
-        depths.append(depth)
-        segs.append(seg)
-        labels.append(labels)
+#     colors = []
+#     depths = []
+#     segs = []
+#     labels = []
+#     for cam_pose in camera_poses:
+#         r.set_camera_pose(cam_pose)
+#         color, depth, seg, labels = r.render_all()
+#         depth = add_depth_noise(depth)
+#         colors.append(color)
+#         depths.append(depth)
+#         segs.append(seg)
+#         labels.append(labels)
 
-    colors, depths, segs = np.array(colors), np.array(depths), np.array(segs)
-    return colors, depths, segs, labels
+#     colors, depths, segs = np.array(colors), np.array(depths), np.array(segs)
+#     return colors, depths, segs, labels
 
 
 def add_edge_noise(segmentation_image, noise_level=0.40):

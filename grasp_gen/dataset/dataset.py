@@ -47,7 +47,7 @@ from grasp_gen.dataset.dataset_utils import (
 )
 from grasp_gen.dataset.eval_utils import check_collision
 from grasp_gen.dataset.exceptions import DataLoaderError
-from grasp_gen.dataset.renderer import render_pc
+#from grasp_gen.dataset.renderer import render_pc
 from grasp_gen.dataset.visualize_utils import (
     MAPPING_ID2NAME,
     MAPPING_NAME2ID,
@@ -486,8 +486,8 @@ class PickDataset(Dataset):
         if self.onpolicy_dataset_dir is not None:
             self.load_onpolicy_dataset()
 
-        if self.preload_dataset:
-            self.load_cache()
+        # if self.preload_dataset:
+        #     self.load_cache()
 
     def load_onpolicy_dataset(self):
         """
